@@ -1,0 +1,328 @@
+#include "host.hpp"
+
+#include "rml_vk_renderer.hpp"
+#include "ui_assets.hpp"
+
+#include <RmlUi/Core.h>
+#include <RmlUi/Core/Log.h>
+#include "RmlUi_Platform_SDL.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "mm2r_ui_api.h"
+#include "app.hpp"
+#include <cmath>
+
+namespace fs = std::filesystem;
+
+namespace ui::host {
+namespace {
+
+std::string normalize_path(const std::string& path) {
+    std::vector<std::string> parts;
+    size_t pos = 0;
+    while (pos <= path.size()) {
+        size_t slash = path.find('/', pos);
+        if (slash == std::string::npos) slash = path.size();
+        const std::string part = path.substr(pos, slash - pos);
+        if (part == "..") {
+            if (!parts.empty()) parts.pop_back();
+        } else if (!part.empty() && part != ".") {
+            parts.push_back(part);
+        }
+        pos = slash + 1;
+    }
+    std::string out;
+    for (const auto& p : parts) {
+        if (!out.empty()) out += '/';
+        out += p;
+    }
+    return out;
+}
+
+class EmbeddedFiles final : public Rml::FileInterface {
+    struct Handle {
+        const Asset* asset;
+        std::vector<unsigned char> data;
+        size_t pos;
+    };
+
+public:
+    Rml::FileHandle Open(const Rml::String& path) override {
+        const Asset* a = find_asset(normalize_path(path));
+        if (a) return reinterpret_cast<Rml::FileHandle>(new Handle{a, {}, 0});
+
+        // 运行时生成的槽位缩略图不在嵌入式资源里，按普通文件从磁盘读取。
+        std::error_code ec;
+        const fs::path diskPath = fs::u8path(path);
+        if (fs::exists(diskPath, ec) && fs::is_regular_file(diskPath, ec)) {
+            std::ifstream ifs(diskPath, std::ios::binary | std::ios::ate);
+            if (ifs) {
+                const std::streamsize sz = ifs.tellg();
+                if (sz > 0 && sz <= 16 * 1024 * 1024) {
+                    std::vector<unsigned char> data(static_cast<size_t>(sz));
+                    ifs.seekg(0, std::ios::beg);
+                    if (ifs.read(reinterpret_cast<char*>(data.data()), sz)) {
+                        return reinterpret_cast<Rml::FileHandle>(new Handle{nullptr, std::move(data), 0});
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+    void Close(Rml::FileHandle file) override {
+        delete reinterpret_cast<Handle*>(file);
+    }
+    size_t Read(void* buffer, size_t size, Rml::FileHandle file) override {
+        auto* f = reinterpret_cast<Handle*>(file);
+        const unsigned char* source = f->asset ? f->asset->data : f->data.data();
+        const size_t total = f->asset ? f->asset->size : f->data.size();
+        const size_t n = std::min(size, total - f->pos);
+        std::memcpy(buffer, source + f->pos, n);
+        f->pos += n;
+        return n;
+    }
+    bool Seek(Rml::FileHandle file, long offset, int origin) override {
+        auto* f = reinterpret_cast<Handle*>(file);
+        const size_t total = f->asset ? f->asset->size : f->data.size();
+        const long base = origin == SEEK_SET ? 0 : origin == SEEK_CUR ? long(f->pos) : long(total);
+        const long p = base + offset;
+        if (p < 0 || size_t(p) > total) return false;
+        f->pos = size_t(p);
+        return true;
+    }
+    size_t Tell(Rml::FileHandle file) override {
+        return reinterpret_cast<Handle*>(file)->pos;
+    }
+};
+
+class System final : public SystemInterface_SDL {
+public:
+    using SystemInterface_SDL::SystemInterface_SDL;
+    bool LogMessage(Rml::Log::Type type, const Rml::String& message) override {
+        if (type <= Rml::Log::LT_WARNING) {
+            std::fprintf(stderr, "mm2r_ui: %s\n", message.c_str());
+        }
+        return true;
+    }
+};
+
+struct State {
+    SDL_Window* window = nullptr;
+    EmbeddedFiles files;
+    std::unique_ptr<System> system;
+    std::unique_ptr<RmlVkRenderer> renderer;
+    Rml::Context* context = nullptr;
+    std::vector<std::vector<Rml::byte>> runtimeFonts;
+    float uiScale = 0.0f;
+    bool initialized = false;
+};
+State s;
+
+void load_cjk_fallback_fonts(bool registerSimHeiAlias) {
+    static const char* const kCandidates[] = {
+#if defined(_WIN32)
+        "C:/Windows/Fonts/msyh.ttc",
+        "C:/Windows/Fonts/NotoSansSC-VF.ttf",
+        "C:/Windows/Fonts/simhei.ttf",
+        "C:/Windows/Fonts/YuGothR.ttc",
+#elif defined(__APPLE__)
+        "/System/Library/Fonts/PingFang.ttc",
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+#else
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+        "/system/fonts/NotoSansCJK-Regular.ttc",
+#endif
+    };
+    for (const char* path : kCandidates) {
+        std::error_code ec;
+        if (!fs::exists(path, ec)) continue;
+        std::ifstream ifs(path, std::ios::binary | std::ios::ate);
+        if (!ifs) continue;
+        const std::streamsize sz = ifs.tellg();
+        if (sz <= 0 || sz > 64 * 1024 * 1024) continue;
+        ifs.seekg(0, std::ios::beg);
+        std::vector<Rml::byte> buf(static_cast<size_t>(sz));
+        if (!ifs.read(reinterpret_cast<char*>(buf.data()), sz)) continue;
+        s.runtimeFonts.push_back(std::move(buf));
+        const auto& stored = s.runtimeFonts.back();
+        if (Rml::LoadFontFace({stored.data(), stored.size()}, "MM2RCJK",
+                              Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Auto, true, 0)) {
+            if (registerSimHeiAlias)
+                Rml::LoadFontFace({stored.data(), stored.size()}, "SimHei",
+                                  Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Auto, false, 0);
+            break;
+        }
+        s.runtimeFonts.pop_back();
+    }
+}
+
+void load_fonts() {
+    bool hasSimHei = false;
+#if defined(_WIN32)
+    // Let Windows supply SimHei without bundling the system font.
+    hasSimHei = Rml::LoadFontFace("C:/Windows/Fonts/simhei.ttf", false);
+#endif
+    struct FontDesc {
+        const char* file;
+        const char* family;
+        Rml::Style::FontWeight weight;
+        bool fallback;
+    };
+    for (const FontDesc& f : {
+             FontDesc{"res/fonts/FusionPixel12-ZH.ttf", "Fusion Pixel 12", Rml::Style::FontWeight::Normal, false},
+             FontDesc{"res/fonts/FusionPixel12-ZH.ttf", "Fusion Pixel 12", Rml::Style::FontWeight::Bold, false},
+             FontDesc{"res/fonts/AlegreyaSans-Regular.ttf", "Alegreya Sans", Rml::Style::FontWeight::Normal, true},
+             FontDesc{"res/fonts/AlegreyaSans-Bold.ttf", "Alegreya Sans", Rml::Style::FontWeight::Bold, false},
+             FontDesc{"res/fonts/Cinzel.ttf", "Cinzel", Rml::Style::FontWeight::Auto, false},
+             FontDesc{"res/fonts/MaterialSymbolsRounded-Regular.ttf", "Material Symbols Rounded", Rml::Style::FontWeight::Auto, false},
+             FontDesc{"res/fonts/ConcisePixel-12-Regular.ttf", "Concise Pixel", Rml::Style::FontWeight::Auto, false},
+         }) {
+        const Asset* a = find_asset(f.file);
+        if (!a || !Rml::LoadFontFace({reinterpret_cast<const Rml::byte*>(a->data), a->size},
+                                     f.family, Rml::Style::FontStyle::Normal, f.weight, f.fallback)) {
+            std::fprintf(stderr, "mm2r_ui: cannot load embedded font %s\n", f.file);
+        }
+    }
+    load_cjk_fallback_fonts(!hasSimHei);
+}
+
+}  // namespace
+
+bool init(SDL_Window* window) {
+    if (s.initialized) return true;
+    if (!window) return false;
+    s.window = window;
+    s.renderer = std::make_unique<RmlVkRenderer>();
+    s.system = std::make_unique<System>(window);
+
+    Rml::SetFileInterface(&s.files);
+    Rml::SetSystemInterface(s.system.get());
+    Rml::SetRenderInterface(s.renderer.get());
+    if (!Rml::Initialise()) {
+        std::fprintf(stderr, "mm2r_ui: Rml::Initialise failed\n");
+        return false;
+    }
+    load_fonts();
+
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    s.context = Rml::CreateContext("main", {std::max(w, 1), std::max(h, 1)});
+    if (!s.context) {
+        std::fprintf(stderr, "mm2r_ui: Rml::CreateContext failed\n");
+        return false;
+    }
+    s.initialized = true;
+    return true;
+}
+
+void shutdown() {
+    if (!s.initialized) return;
+    if (s.renderer) s.renderer->Shutdown();
+    Rml::Shutdown();
+    s.context = nullptr;
+    s.renderer.reset();
+    s.system.reset();
+    s.runtimeFonts.clear();
+    s.window = nullptr;
+    s.initialized = false;
+}
+
+bool is_initialized() { return s.initialized; }
+Rml::Context* context() { return s.context; }
+SDL_Window* window() { return s.window; }
+
+bool vk_init(void* vkInstance, void* vkPhysicalDevice, void* vkDevice, void* vkQueue, uint32_t queueFamily) {
+    if (!s.renderer) return false;
+    return s.renderer->Init(
+        static_cast<VkInstance>(vkInstance),
+        static_cast<VkPhysicalDevice>(vkPhysicalDevice),
+        static_cast<VkDevice>(vkDevice),
+        static_cast<VkQueue>(vkQueue),
+        queueFamily);
+}
+
+void vk_draw(void* vkCommandBuffer, void* vkImage, void* vkImageView, uint32_t vkFormat,
+             uint32_t width, uint32_t height, uint32_t currentLayout) {
+    if (!s.context || !s.renderer) return;
+    if (width == 0 || height == 0) return;
+
+    if (s.context->GetDimensions() != Rml::Vector2i{int(width), int(height)}) {
+        s.context->SetDimensions({int(width), int(height)});
+    }
+    const float baseScale = window_size().scale;
+    const float autoScale = std::min(float(width) / 1380.0f, float(height) / 860.0f);
+    const float dp = s.uiScale > 0.0f
+        ? s.uiScale
+        : std::clamp(std::max(baseScale, autoScale), 0.75f, 3.0f);
+    s.context->SetDensityIndependentPixelRatio(dp);
+    s.context->Update();
+
+    if (s.renderer->BeginFrame(
+            static_cast<VkCommandBuffer>(vkCommandBuffer),
+            static_cast<VkImage>(vkImage),
+            static_cast<VkImageView>(vkImageView),
+            static_cast<VkFormat>(vkFormat),
+            width, height,
+            static_cast<VkImageLayout>(currentLayout))) {
+        s.context->Render();
+        s.renderer->EndFrame();
+    }
+}
+
+void vk_deinit() {
+    if (s.renderer) {
+        s.renderer->Shutdown();
+    }
+}
+
+WindowSize window_size() {
+    WindowSize size;
+    if (!s.window) return size;
+    SDL_GetWindowSizeInPixels(s.window, &size.width, &size.height);
+    const float scale = SDL_GetWindowDisplayScale(s.window);
+    size.scale = scale > 0.0f ? scale : 1.0f;
+    return size;
+}
+
+void set_ui_scale(float scale) {
+    s.uiScale = std::clamp(scale, 0.0f, 4.0f);
+}
+
+void forward_event(const SDL_Event& event) {
+    if (!s.context) return;
+    switch (event.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_MOUSE_MOTION:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+    case SDL_EVENT_MOUSE_WHEEL:
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        break;
+    default:
+        return;
+    }
+    SDL_Event copy = event;
+    RmlSDL::InputEventHandler(s.context, s.window, copy);
+}
+
+void set_input_type(InputType) {}
+
+bool animations_enabled() {
+    static const bool enabled = !std::getenv("MM2R_NO_UI_ANIM");
+    return enabled;
+}
+
+}  // namespace ui::host

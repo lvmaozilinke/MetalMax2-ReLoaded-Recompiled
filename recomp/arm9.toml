@@ -1,0 +1,91 @@
+[input]
+rom_file_path = "../build/mm2r_for_recomp.nds"
+symbols_file_path = "mm2r_arm9_with_ov.xmap"
+processor = "ARM9"
+output_func_path = "../build/recompiled/ARM9"
+returns_twice_funcs = ["FUN_02005E70"]
+noreturn_funcs = ["FUN_020018C4", "FUN_0207D44C", "AL2_FUN_0227F178", "AL2_FUN_022817F8"]
+
+[patches]
+stubs = []
+ignored = [
+  "FUN_0207F884",
+  "FUN_01FF963C",
+  "FUN_01FF9850",
+  "FUN_0207EE1E",
+  "FUN_02034D22",
+  "FUN_02034286",
+]
+
+# jump-table functions whose symbols were split short of their shared tail blocks
+[[input.function_sizes]]
+name = "FUN_02034228"
+size = 0xF4
+
+[[input.function_sizes]]
+name = "FUN_02034CA0"
+size = 0x1E0
+
+[[input.function_sizes]]
+name = "FUN_0206B408"
+size = 0xBC8
+
+[[input.function_sizes]]
+name = "FUN_02076AE0"
+size = 0x9D8
+
+[[input.function_sizes]]
+name = "FUN_02079278"
+size = 0xDF8
+
+[[input.function_sizes]]
+name = "FUN_02056D68"
+size = 0x5B4
+
+[[input.function_sizes]]
+name = "FUN_0207BB4A"
+size = 0x6ECA
+
+[[input.function_sizes]]
+name = "FUN_0207DF4C"
+size = 0x300
+
+[[input.function_sizes]]
+name = "FUN_02081544"
+size = 0xDCA
+
+[[input.function_sizes]]
+name = "FUN_02083310"
+size = 0xB7C
+
+[[input.function_sizes]]
+name = "FUN_02085D38"
+size = 0x15B4
+
+[[input.function_sizes]]
+name = "FUN_020872EC"
+size = 0x13E8
+
+[[input.function_sizes]]
+name = "FUN_020886D4"
+size = 0x20C8
+
+[[input.function_sizes]]
+name = "FUN_0208AC00"
+size = 0x2ED4
+
+[[input.function_sizes]]
+name = "FUN_0208D2C4"
+size = 0x7EC
+
+[[input.function_sizes]]
+name = "FUN_020BC518"
+size = 0xAD8
+
+[[input.function_sizes]]
+name = "FUN_020D8CD0"
+size = 0x296A
+
+[[input.function_sizes]]
+name = "FUN_020E32C8"
+size = 0x96A

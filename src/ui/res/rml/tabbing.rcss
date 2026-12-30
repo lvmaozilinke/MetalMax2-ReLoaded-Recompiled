@@ -1,0 +1,103 @@
+/* Square cartridge tabs. Kept scrollable because localized tab names can be long. */
+tab-bar {
+    display: flex;
+    position: relative;
+    min-width: 0;
+    overflow: auto hidden;
+    clip: always;
+    text-transform: uppercase;
+}
+
+tab-bar scrollbarhorizontal,
+tab-bar scrollbarhorizontal sliderarrowdec,
+tab-bar scrollbarhorizontal sliderarrowinc,
+tab-bar scrollbarhorizontal slidertrack,
+tab-bar scrollbarhorizontal sliderbar {
+    width: 0;
+    height: 0;
+}
+
+tab-bar tab {
+    flex: 0 0 auto;
+    padding: 0dp 11dp;
+    line-height: var(--toolbar-height);
+    white-space: nowrap;
+    font-family: var(--font-family-heading);
+    font-weight: normal;
+    font-size: 18dp;
+    letter-spacing: 0.3dp;
+    transition: background-color 0.08s linear-in-out, color 0.08s linear-in-out, opacity 0.08s linear-in-out;
+    border-right-width: 1dp;
+    border-right-color: #263B2C;
+    opacity: 0.68;
+    color: #D6DABC;
+    cursor: pointer;
+}
+
+tab-bar tab:selected {
+    opacity: 1;
+    border-bottom-width: 4dp;
+    border-bottom-color: var(--color-accent);
+    color: #FFE49A;
+    background-color: #34452C;
+}
+
+tab-bar tab:focus-visible,
+tab-bar tab:hover {
+    opacity: 1;
+    color: #FFECAF;
+    background-color: #2D412F;
+}
+
+tab-bar tab:active {
+    background-color: #4A5733;
+    color: #FFF4C6;
+}
+
+tab-bar update-badge {
+    font-effect: none;
+}
+
+tab-bar[closable] tab-end-spacer {
+    display: block;
+    flex: 0 0 var(--toolbar-height);
+    width: var(--toolbar-height);
+    pointer-events: none;
+}
+
+tab-bar[closable] close,
+window > close {
+    display: block;
+    position: fixed;
+    top: 6dp;
+    right: 8dp;
+    z-index: 2;
+    width: 38dp;
+    height: 38dp;
+    font-family: var(--font-family-icons);
+    font-weight: normal;
+    font-size: 28dp;
+    color: #E6CC8D;
+    border-radius: 0dp;
+    border-width: 1dp;
+    border-color: #665B37;
+    background-color: #14241A;
+    decorator: text("&#xe5cd;" center center);
+    transition: color background-color 0.08s linear-in-out;
+    cursor: pointer;
+}
+
+tab-bar[closable] close:hover,
+tab-bar[closable] close:focus-visible,
+window > close:hover,
+window > close:focus-visible {
+    color: #131C12;
+    background-color: var(--color-accent);
+    border-color: #FFF0A8;
+}
+
+tab-bar[closable] close:active,
+window > close:active {
+    color: #131C12;
+    background-color: #FFF0A8;
+}

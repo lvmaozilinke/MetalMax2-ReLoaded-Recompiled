@@ -1,0 +1,38 @@
+# Build outputs
+/build/
+/dist/
+/src/ui/build/
+**/bin/
+!/src/ui/third_party/libusb/bin/
+**/obj/
+**/__pycache__/
+*.pdb
+*.user
+*.suo
+*.old
+*.old_*
+
+# ROMs, saves, firmware and other copyrighted / local data
+*.nds
+*.dsi
+*.rom
+*.gba
+*.sav
+*.sav.bak
+*.sbn
+*.dsv
+*.bak
+*.bin
+*.firmware
+firmware/
+
+# ROM-derived local data required only for local rebuilding
+/recomp/ov0_full.bin
+
+# Unused proprietary font (system SimHei is used at runtime)
+/src/ui/res/fonts/simhei.ttf
+
+# Local test/debug artifacts
+*.err
+*.trace
+trace*.bin

@@ -1,0 +1,108 @@
+body {
+    overflow: visible;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-family-heading);
+    font-weight: bold;
+    font-size: var(--font-size-xl);
+    color: var(--color-text);
+}
+
+button {
+    cursor: pointer;
+    focus: auto;
+}
+
+popup {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    height: var(--toolbar-height);
+    background-color: rgba(7, 16, 12, 95%);
+    border-bottom-width: 3dp;
+    border-bottom-color: var(--color-accent);
+    transform: translateY(var(--toolbar-hidden-offset));
+    transition: transform 0.2s cubic-in-out;
+}
+
+popup[open] {
+    transform: translateY(0);
+}
+
+popup tab-bar {
+    flex: 1 1 0;
+    font-family: var(--font-family-heading);
+    font-weight: normal;
+}
+
+popup tab-bar tab {
+    padding: 0dp 10dp;
+    font-size: 18dp;
+    letter-spacing: 0.2dp;
+    opacity: 0.72;
+    color: #DDE0BF;
+    border-right-width: 1dp;
+    border-right-color: #263B2C;
+}
+
+popup tab-bar tab:selected {
+    background-color: #3C4B2D;
+    color: #FFE49A;
+    opacity: 1;
+}
+
+popup tab-bar tab:hover,
+popup tab-bar tab:focus-visible {
+    background-color: #2D412F;
+    color: #FFF0B5;
+    opacity: 1;
+}
+
+popup-brand {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8dp;
+    height: var(--toolbar-height);
+    padding: 0dp 13dp;
+    background-color: #14251A;
+    border-right-width: 2dp;
+    border-right-color: var(--color-accent);
+    color: #D7C082;
+    font-family: var(--font-family-heading);
+    font-size: 14dp;
+    letter-spacing: 0.9dp;
+    white-space: nowrap;
+}
+
+popup-brand badge {
+    display: block;
+    padding: 2dp 6dp;
+    background-color: var(--color-accent);
+    color: #162016;
+    font-size: 18dp;
+    font-weight: bold;
+    letter-spacing: 1dp;
+}
+
+@media (max-width: 960dp) {
+    popup {
+        --toolbar-height: 52dp;
+        --toolbar-hidden-offset: -52dp;
+    }
+    popup tab-bar tab {
+        padding: 0dp 5dp;
+        font-size: 14dp;
+        line-height: 52dp;
+    }
+    popup-brand {
+        padding: 0dp 7dp;
+        font-size: 0dp;
+        gap: 0dp;
+    }
+    popup-brand badge {
+        font-size: 16dp;
+    }
+}

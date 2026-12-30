@@ -1,0 +1,257 @@
+/* Factory-issued terminal controls: square, chunky and readable at a glance. */
+button,
+select-button {
+    color: var(--button-color);
+    background-color: var(--button-background);
+    opacity: 0.97;
+    padding: 6dp 14dp;
+    border-radius: 0dp;
+    border-width: 2dp;
+    border-color: rgba(var(--color-border-rgb), 48%);
+    transition: background-color 0.08s linear-in-out, border-color 0.08s linear-in-out, color 0.08s linear-in-out;
+}
+
+button {
+    text-align: center;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-xl);
+    font-weight: normal;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+}
+
+button:not(:disabled):hover,
+button:not(:disabled):focus-visible,
+select-button:not(:disabled):hover,
+select-button:not(:disabled):focus-visible {
+    background-color: var(--button-background-hover);
+    border-color: var(--color-accent);
+    color: #FFF2BB;
+    outline: none;
+}
+
+button:not(:disabled):selected,
+select-button:not(:disabled):selected,
+button:not(:disabled):focus,
+select-button:not(:disabled):focus {
+    opacity: 1;
+    background-color: var(--button-background-selected);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+}
+
+button:not(:disabled):active,
+select-button:not(:disabled):active {
+    opacity: 1;
+    background-color: var(--color-accent);
+    color: #1B2417;
+    border-color: #FFF0A8;
+}
+
+button:disabled,
+select-button:disabled {
+    opacity: 0.34;
+    cursor: default;
+}
+
+select-button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--font-size-xl);
+}
+
+select-button key,
+select-button value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+select-button key {
+    font-family: var(--font-family-heading);
+    font-weight: normal;
+    font-size: var(--font-size-xl);
+    letter-spacing: 0.02em;
+    flex: 0 1 auto;
+}
+
+select-button value {
+    flex: 1 0 20%;
+    text-align: right;
+    font-size: var(--font-size-xl);
+    font-weight: normal;
+    color: var(--color-accent);
+    text-shadow: 1dp 1dp #0A130D;
+}
+
+select-button value.modified {
+    color: #FFDE86;
+}
+
+select-button input {
+    text-align: right;
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-xl);
+    font-weight: normal;
+    color: var(--color-accent);
+    background-color: var(--color-control);
+}
+
+select-button.group-button > icon {
+    flex: 0 0 24dp;
+    margin-left: auto;
+    width: 24dp;
+    height: 24dp;
+    font-size: var(--font-size-4xl);
+    color: var(--color-accent);
+}
+
+select-button icon {
+    display: none;
+    flex: 0 0 auto;
+}
+
+select-button.has-icon icon,
+select-button.group-button icon {
+    display: inline-block;
+}
+
+slider-control {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-md);
+}
+
+slider-control.disabled {
+    opacity: 0.35;
+}
+
+slider-control value {
+    flex: 0 0 auto;
+    min-width: 3.5em;
+    text-align: right;
+    color: var(--color-accent);
+    font-size: var(--font-size-xl);
+}
+
+slider-control input.slider {
+    flex: 1 1 auto;
+    height: 28dp;
+    focus: none;
+    tab-index: none;
+    cursor: pointer;
+}
+
+input.slider sliderarrowdec,
+input.slider sliderarrowinc {
+    width: 0;
+    height: 0;
+}
+
+input.slider slidertrack {
+    height: 6dp;
+    margin: 11dp 0;
+    border-radius: 0dp;
+    background-color: #0A140E;
+    border-width: 1dp;
+    border-color: #65794E;
+}
+
+input.slider sliderbar {
+    width: 14dp;
+    height: 26dp;
+    border-radius: 0dp;
+    background-color: var(--color-accent);
+    transition: background-color 0.12s linear-in-out;
+}
+
+input.slider sliderbar:hover,
+input.slider sliderbar:active {
+    background-color: #FFF0AC;
+}
+
+button.compact,
+select-button.compact {
+    padding: 4dp 10dp;
+    font-size: var(--font-size-sm);
+}
+
+/* Settings lists: compact single-line inventory rows. */
+window content pane > button,
+window content pane > select-button {
+    flex: 0 0 auto;
+    padding: 5dp 10dp;
+}
+
+select-button.compact key {
+    font-size: var(--font-size-xs);
+}
+
+select-button.compact value,
+select-button.compact input {
+    font-size: var(--font-size-sm);
+}
+
+button.with-icon {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+button.with-icon icon {
+    flex-shrink: 0;
+    font-size: 1.25em;
+    line-height: 1;
+}
+
+button.primary {
+    --button-background: #574727;
+    --button-background-hover: #766030;
+    --button-background-selected: #766030;
+    --button-background-active: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #FFF0B5;
+}
+
+button.overlay {
+    --button-background: rgba(var(--color-surface-rgb), 90%);
+    --button-background-hover: #34432D;
+    --button-background-selected: #4C4A2B;
+    --button-background-active: #594C29;
+    border-color: rgba(var(--color-border-rgb), 75%);
+}
+
+button.danger {
+    border-color: var(--color-error);
+    color: #FFC1AB;
+}
+
+button.icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40dp;
+    height: 40dp;
+    padding: 4dp;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    font-size: var(--font-size-5xl);
+    box-shadow: none;
+}
+
+button.icon-button icon {
+    display: block;
+    flex-shrink: 0;
+    line-height: 1;
+    pointer-events: none;
+}
+
+button.icon-button.compact {
+    width: 30dp;
+    height: 28dp;
+    padding: 0;
+    font-size: var(--font-size-md);
+}

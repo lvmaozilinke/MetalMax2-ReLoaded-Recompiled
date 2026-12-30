@@ -1,0 +1,43 @@
+#pragma once
+
+#include "input_defs.hpp"
+#include "mm2r_ui_api.h"
+
+namespace ui {
+
+constexpr int kSaveSlotCount = 8;
+
+struct App {
+    Mm2rUiSettings settings{};
+    Mm2rDebugTelemetry telemetry{};
+    Mm2rSaveSlotInfo save_slots[kSaveSlotCount]{};
+    int save_slots_count = 0;
+    int save_slots_revision = 0;
+    int save_current_slot = 1;
+    ::input::Bindings bindingsData = ::input::Bindings::defaults();
+    ::input::Bindings* bindings = &bindingsData;
+    Mm2rActionCallback actionCallback = nullptr;
+
+    void emit(Mm2rAction action, int32_t arg = 0, const char* path = nullptr) const {
+        if (actionCallback) actionCallback(static_cast<int32_t>(action), arg, path);
+    }
+
+    void sync_bindings_from_settings() {
+        for (int i = 0; i < MM2R_CTRL_COUNT; ++i) {
+            if (settings.key_bindings[i] != 0) bindingsData.key[i] = static_cast<SDL_Scancode>(settings.key_bindings[i]);
+            if (settings.pad_bindings[i] != 0) bindingsData.pad[i] = ::input::PadInput::decode(settings.pad_bindings[i]);
+        }
+        sync_settings_from_bindings();
+    }
+
+    void sync_settings_from_bindings() {
+        for (int i = 0; i < MM2R_CTRL_COUNT; ++i) {
+            settings.key_bindings[i] = static_cast<int32_t>(bindingsData.key[i]);
+            settings.pad_bindings[i] = bindingsData.pad[i].encode();
+        }
+    }
+};
+
+App& app();
+
+}  // namespace ui
