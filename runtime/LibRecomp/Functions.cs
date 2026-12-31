@@ -276,6 +276,19 @@ internal sealed class Functions
             EnterAt(ctx, pc);
             for (int hops = 0; hops < 1_000_000; hops++)
             {
+                if (IsUnwinding)
+                {
+                    // A function returned through an indirect branch to a registered mid-function
+                    // resume site. Driver threads have no C# stack to unwind to, so resume it here.
+                    uint resume = _unwindTarget & ~1u;
+                    if (_map.ContainsKey(resume) || TryFindMidEntry(resume, out _))
+                    {
+                        IsUnwinding = false;
+                        _unwindTarget = 0;
+                        EnterAt(ctx, resume);
+                        continue;
+                    }
+                }
                 ThrowIfUnwinding();
                 uint target = _driverNextPc.Value & ~1u;
                 if (target == 0)

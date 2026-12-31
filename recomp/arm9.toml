@@ -7,7 +7,13 @@ returns_twice_funcs = ["FUN_02005E70"]
 noreturn_funcs = ["FUN_020018C4", "FUN_0207D44C", "AL2_FUN_0227F178", "AL2_FUN_022817F8"]
 # Computed branches inside FUN_020B7B3C reached via the shared veneer/thunk at 0x02001EBC.
 # OS_SaveContext resumes at its internal `bx lr` epilogue (0x02005EB4) on thread restore.
-extra_labels = ["0x02005EB4", "0x020B7BA8", "0x020B7C0E", "0x020B7CDE"]
+# Computed branches / outlined thunk continuations discovered via indirect-jump constants.
+extra_labels = [
+  "0x02001B58", "0x02005EB4", "0x0200C0E0", "0x02025DFC", "0x02026FE2",
+  "0x02045238", "0x0204547E", "0x0208AA42", "0x0208AE4C", "0x020B7BA8", "0x020B7C0E",
+  "0x020B7CDE", "0x020BED18", "0x020C9A92", "0x020D741C", "0x020E1C96",
+  "0x020E9852",
+]
 
 [patches]
 stubs = []
@@ -44,6 +50,11 @@ size = 0xDF8
 [[input.function_sizes]]
 name = "FUN_02056D68"
 size = 0x5B4
+
+# Jump-table function whose shared case body is also called as FUN_020814B6.
+[[input.function_sizes]]
+name = "FUN_02081418"
+size = 0x12C
 
 [[input.function_sizes]]
 name = "FUN_0207BB4A"
