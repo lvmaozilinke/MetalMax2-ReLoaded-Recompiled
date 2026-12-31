@@ -175,6 +175,12 @@ public sealed class InputConfig
     /// </summary>
     public List<string> ContextRestoreFuncs { get; set; } = [];
 
+    /// <summary>
+    /// <c>extra_labels</c>: extra mid-function addresses (hex strings like <c>"0x020B7C0E"</c>) that the game can
+    /// jump to via computed branches/veneer helpers. They are emitted as labels and registered as resume targets.
+    /// </summary>
+    public List<string> ExtraLabels { get; set; } = [];
+
     /// <summary><c>manual_funcs</c>: functions the symbols don't have.</summary>
     public List<ManualFunction> ManualFuncs { get; set; } = [];
 

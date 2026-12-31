@@ -47,7 +47,7 @@ internal static class PcTrace
             return;
         }
 
-        bool withRegisters = s_registers && ctx is not null && processor == Processor.ARM7;
+        bool withRegisters = s_registers && ctx is not null;
         bool withCycles = s_cycles;
         int recordSize = 5 + (withCycles ? 8 : 0) + (withRegisters ? 64 : 0);
         lock (s_lock)

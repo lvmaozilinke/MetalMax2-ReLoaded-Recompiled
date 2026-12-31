@@ -81,6 +81,8 @@ public static class Recomp
     /// <summary>登记 <c>Funcs.ResumeTargets</c>;即时存档恢复线程时靠它把保存的 PC 映射回续点。</summary>
     public static void RegisterResumeTargets((uint Address, uint[] Targets)[] targets) => CPU.ARM7.Functions.RegisterResumeTargets(targets);
 
+    public static void RegisterIndirectTargets(uint[] targets) => CPU.ARM7.Functions.RegisterIndirectTargets(targets);
+
     /// <summary>是否有等待消费的中间续点(生成函数入口的分发代码读它)。</summary>
     public static bool HasPendingResume => CPU.ARM7.Functions.HasPendingResume;
 

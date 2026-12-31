@@ -5,6 +5,9 @@ processor = "ARM9"
 output_func_path = "../build/recompiled/ARM9"
 returns_twice_funcs = ["FUN_02005E70"]
 noreturn_funcs = ["FUN_020018C4", "FUN_0207D44C", "AL2_FUN_0227F178", "AL2_FUN_022817F8"]
+# Computed branches inside FUN_020B7B3C reached via the shared veneer/thunk at 0x02001EBC.
+# OS_SaveContext resumes at its internal `bx lr` epilogue (0x02005EB4) on thread restore.
+extra_labels = ["0x02005EB4", "0x020B7BA8", "0x020B7C0E", "0x020B7CDE"]
 
 [patches]
 stubs = []

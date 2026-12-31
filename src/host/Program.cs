@@ -74,6 +74,10 @@ internal static unsafe class Program
     private static int s_stepRequests;
     private static bool s_saveSlotPending;
     private static int s_saveSlotTarget;
+    private static long s_testSaveStateFrame;
+    private static bool s_testSaveStateTriggered;
+    private static long s_testLoadStateFrame;
+    private static bool s_testLoadStateTriggered;
     private static bool s_prevFfKey;
     private static bool s_saveHeld, s_loadHeld, s_prevHeld, s_nextHeld, s_fsHeld;
 
@@ -174,6 +178,10 @@ internal static unsafe class Program
         Game.Register(new GameEntry(GameId, InternalName, RomSha1, SaveType.EEPROM64K));
         LibRecomp.ARM9.Recomp.RegisterSections(RecompiledFuncs.ARM9.Funcs.Sections, RecompiledFuncs.ARM9.Funcs.OverlaySections);
         LibRecomp.ARM7.Recomp.RegisterSections(RecompiledFuncs.ARM7.Funcs.Sections, RecompiledFuncs.ARM7.Funcs.OverlaySections);
+        LibRecomp.ARM9.Recomp.RegisterResumeTargets(RecompiledFuncs.ARM9.Funcs.ResumeTargets);
+        LibRecomp.ARM7.Recomp.RegisterResumeTargets(RecompiledFuncs.ARM7.Funcs.ResumeTargets);
+        LibRecomp.ARM9.Recomp.RegisterIndirectTargets(RecompiledFuncs.ARM9.Funcs.ExtraLabelTargets);
+        LibRecomp.ARM7.Recomp.RegisterIndirectTargets(RecompiledFuncs.ARM7.Funcs.ExtraLabelTargets);
         InstallPatches();
 
         s_romReady = EnsureRom(romPathArg, baseDir);
@@ -194,6 +202,7 @@ internal static unsafe class Program
         }
 
         HookVideo();
+        NTRModern.Video.VBlank += LibRecomp.Savestate.OnVBlank;
 
         int rc;
         if (headless)
@@ -253,6 +262,15 @@ internal static unsafe class Program
         if (long.TryParse(Environment.GetEnvironmentVariable("MM2R_STOP_FRAME"), out long stopFrame) && stopFrame > 0)
         {
             s_stopFrame = stopFrame;
+        }
+
+        if (long.TryParse(Environment.GetEnvironmentVariable("MM2R_TEST_SAVE_STATE_FRAME"), out long testSaveFrame) && testSaveFrame > 0)
+        {
+            s_testSaveStateFrame = testSaveFrame;
+        }
+        if (long.TryParse(Environment.GetEnvironmentVariable("MM2R_TEST_LOAD_STATE_FRAME"), out long testLoadFrame) && testLoadFrame > 0)
+        {
+            s_testLoadStateFrame = testLoadFrame;
         }
 
         string? spec = Environment.GetEnvironmentVariable("MM2R_AUTOPRESS");
@@ -748,6 +766,21 @@ internal static unsafe class Program
 
             DrainUiActions();
             PollInput();
+
+            if (!s_testLoadStateTriggered && s_testLoadStateFrame > 0 && s_emulationStarted &&
+                Interlocked.Read(ref s_frames) >= s_testLoadStateFrame)
+            {
+                s_testLoadStateTriggered = true;
+                PerformLoadState(1);
+            }
+
+            if (!s_testSaveStateTriggered && s_testSaveStateFrame > 0 && s_emulationStarted &&
+                Interlocked.Read(ref s_frames) >= s_testSaveStateFrame)
+            {
+                s_testSaveStateTriggered = true;
+                s_saveSlotTarget = 1;
+                s_saveSlotPending = true;
+            }
 
             if (s_saveSlotPending && s_emulationStarted)
             {
@@ -1300,7 +1333,12 @@ internal static unsafe class Program
 
     private static void PerformSaveState(int slot)
     {
-        if (SaveSlots.SaveState(s_dataDir, slot, out string msg))
+        bool saveOk = SaveSlots.SaveState(s_dataDir, slot, out string msg);
+        if (s_testSaveStateFrame > 0)
+        {
+            Console.Error.WriteLine($"[TEST-SAVE-STATE] ok={saveOk} msg={msg}");
+        }
+        if (saveOk)
         {
             s_currentSlot = slot;
             if (_renderer is not null)

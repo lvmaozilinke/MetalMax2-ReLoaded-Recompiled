@@ -43,7 +43,7 @@ internal sealed class Threads(CPU cpu)
     {
         var current = SystemClock.CurrentThread(cpu.Processor);
         ContinueAt(ctx, target, _saved.Remove(current, out var saved) ? saved : null);
-        cpu.Functions.IndirectJump(ctx, ctx.R14);
+        cpu.Functions.ReturnJump(ctx, ctx.R14);
     }
 
     public void ContinueAt(RecompContext ctx, uint pc, (uint PC, uint SP)? stoppedAt)

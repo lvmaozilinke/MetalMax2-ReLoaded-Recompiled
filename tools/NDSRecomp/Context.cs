@@ -43,6 +43,15 @@ internal sealed class Context
         Hooks = patches.Hook.ToLookup(hook => hook.Func);
         ContextSaveFuncs = input.ContextSaveFuncs.ToHashSet();
         ContextRestoreFuncs = input.ContextRestoreFuncs.ToHashSet();
+        ExtraLabels = input.ExtraLabels.Select(ParseAddress).ToHashSet();
+    }
+
+    private static uint ParseAddress(string text)
+    {
+        text = text.Trim();
+        return text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            ? Convert.ToUInt32(text[2..], 16)
+            : Convert.ToUInt32(text, 10);
     }
 
     public byte[] ROM { get; }
@@ -72,6 +81,9 @@ internal sealed class Context
 
     /// <summary>Functions whose calls become <c>ExecResultKind.ContextRestore</c> in explicit-frame mode.</summary>
     public IReadOnlySet<string> ContextRestoreFuncs { get; }
+
+    /// <summary>Additional mid-function addresses to expose as resumable labels.</summary>
+    public IReadOnlySet<uint> ExtraLabels { get; }
 
     public Function? FindFunction(int section, uint address) => _functionsBySection.GetValueOrDefault((section, address));
 

@@ -17,6 +17,9 @@ internal sealed class Functions
     /// </summary>
     private readonly Dictionary<uint, uint[]> _resumeTargets = [];
 
+    /// <summary>Mid-function labels that generated indirect branches are explicitly allowed to enter directly.</summary>
+    private readonly HashSet<uint> _indirectTargets = [];
+
     /// <summary>
     /// 待消费的中间续点。按宿主线程隔离:同一个 CPU 的不同 guest 线程跑在不同宿主线程上,
     /// 互不可见。由 <see cref="RunFrom"/> 设置、由生成函数入口的 <c>TakePendingResume</c> 消费。
@@ -106,6 +109,14 @@ internal sealed class Functions
         foreach (var (address, list) in targets)
         {
             _resumeTargets[address & ~1u] = list;
+        }
+    }
+
+    public void RegisterIndirectTargets(uint[] targets)
+    {
+        foreach (uint target in targets)
+        {
+            _indirectTargets.Add(target & ~1u);
         }
     }
 
@@ -381,11 +392,10 @@ internal sealed class Functions
         {
             function(ctx);
         }
-        else if (TryFindMidEntry(target & ~1u, out function))
+        else if (_indirectTargets.Contains(target & ~1u) && TryFindMidEntry(target & ~1u, out function))
         {
-            // A local helper used by a function can return through an indirect branch to the
-            // instruction after its `bl`. That fallthrough is a registered resume label, not a
-            // function entry; enter the owning function through its resume dispatch.
+            // Explicitly registered mid-function labels reached by computed branches/veneer helpers.
+            // Ordinary resume targets are intentionally NOT entered here: exception returns rely on unwinding.
             uint pc = target & ~1u;
             _pendingResume.Value = pc;
             try
@@ -396,6 +406,31 @@ internal sealed class Functions
             {
                 _pendingResume.Value = 0;
             }
+        }
+        else
+        {
+            if ((target & ~1u) == 0x020B7C0Eu && Environment.GetEnvironmentVariable("MM2R_TRACE_BAD_JUMP") == "1")
+            {
+                Console.Error.WriteLine(
+                    $"[BADJMP] target=0x{target:X8} lr=0x{ctx.R14:X8} sp=0x{ctx.R13:X8} " +
+                    $"r0=0x{ctx.R0:X8} r1=0x{ctx.R1:X8} r2=0x{ctx.R2:X8} r3=0x{ctx.R3:X8} " +
+                    $"lastPc=0x{ARM9.Recomp.LastPC:X8} thread={Thread.CurrentThread.Name}");
+                Console.Error.WriteLine(Environment.StackTrace);
+            }
+            (IsUnwinding, _unwindTarget) = (true, target & ~1u);
+        }
+    }
+
+    /// <summary>
+    /// Exception-return jump: like MM3's IndirectJump, only enters real function entries and otherwise unwinds
+    /// the C# stack so the generated call site can resume at its return label. Mid-function resume targets
+    /// must not be entered directly here (doing so grows the host stack on every IRQ/scheduler return).
+    /// </summary>
+    public void ReturnJump(RecompContext ctx, uint target)
+    {
+        if (TryLookup(target, out var function))
+        {
+            function(ctx);
         }
         else
         {

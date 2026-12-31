@@ -92,7 +92,8 @@
       "0x0209EF9C": "thumb",
       "0x020BD4CC": "thumb",
       "0x020BF120": "thumb",
-      "0x020BF16C": "thumb"
+      "0x020BF16C": "thumb",
+      "0x020E1CD8": "thumb"
     },
     "mode": {
       "0x020067F0": "arm",
@@ -114,6 +115,8 @@
       "0x01FF89F8": "arm",
       "0x01FF8A90": "arm",
       "0x01FF8BA4": "thumb",
+      "0x01FF8C20": "thumb",
+      "0x01FF8C44": "thumb",
       "0x01FF8CA0": "arm",
       "0x01FF8D20": "arm",
       "0x01FF8EEC": "arm",

@@ -47,6 +47,8 @@ internal sealed class CSharpGenerator
 
     public string FunctionName(Function function) => _functionNames[(function.Section, function.Address)];
 
+    public IReadOnlySet<uint> ExtraLabels => _context.ExtraLabels;
+
     public string GenerateFile(IEnumerable<string> methods)
     {
         return FileHeader + string.Join("\n", methods) + FileFooter;
@@ -123,6 +125,12 @@ internal sealed class CSharpGenerator
             lines.Add($"        (0x{address:X8}, [{string.Join(", ", targets.Select(target => $"0x{target:X8}u"))}]),");
         }
 
+        lines.AddRange(["    ];", ""]);
+        lines.AddRange(["    public static readonly uint[] ExtraLabelTargets =", "    ["]);
+        foreach (uint target in ExtraLabels.Order())
+        {
+            lines.Add($"        0x{target:X8}u,");
+        }
         lines.AddRange(["    ];", ""]);
 
         var overlays = _context.Sections.Where(s => s.OverlayID is not null).ToDictionary(s => s.OverlayID!.Value, s => s.Index);
@@ -269,6 +277,15 @@ internal sealed class CSharpGenerator
             }
 
             foreach (uint label in _analysis.Labels)
+            {
+                if (label > Function.Address && label < Function.End && _instructionAddresses.Contains(label))
+                {
+                    _resumeTargets.Add(label);
+                    _labelTargets.Add(label);
+                }
+            }
+
+            foreach (uint label in _generator.ExtraLabels)
             {
                 if (label > Function.Address && label < Function.End && _instructionAddresses.Contains(label))
                 {
